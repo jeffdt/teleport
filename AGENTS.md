@@ -6,12 +6,16 @@ Directory teleportation tool with worktree-aware bookmarks called **portals**.
 
 Shared skills (`mockup`, `vhs-recording`, `cutting-a-release`, `live-preview`)
 come from the `tui-utils` plugin (github.com/jeffdt/tui-utils), not this
-repo. One-time per machine:
+repo. One-time per machine, at user scope:
 
 ```
 /plugin marketplace add jeffdt/tui-utils
 /plugin install tui-utils@tui-utils
 ```
+
+This repo's per-app modifiers for those skills live in
+`[package.metadata.tui-utils]` in `Cargo.toml` (keys documented in the
+plugin's README).
 
 ## Architecture
 
@@ -57,53 +61,10 @@ tp ships as a prebuilt binary through a personal Homebrew tap:
 
 ### Cutting a release
 
-**Every push to `main` that changes shipped behavior must also cut a release.**
-Users install via Homebrew, which only ever sees tagged release binaries, never
-`main`. A commit on `main` with no accompanying release is invisible to anyone
-who runs `brew upgrade`: the code is "shipped" in git but not to users. So
-unless a change is purely internal (docs, tests, CI, scratch under `specs/` or
-`plans/`), finish the job by running the steps below in the same session: bump,
-tag, wait for CI, and update the tap. Don't leave `main` ahead of the latest
-release.
-
-Shipped changes reach `main` via PR, and the version bump rides in that PR.
-Once it has merged, cut the tag and update the tap. The tap is a separate
-repo, `jeffdt/homebrew-tap`; clone it if it isn't already checked out.
-`$CLAUDE_PLUGIN_ROOT/skills/cutting-a-release/release.sh` expects it at
-`~/code/homebrew-tap`; set `TP_TAP_DIR` if it lives elsewhere.
-
-`$CLAUDE_PLUGIN_ROOT/skills/cutting-a-release/release.sh` (from the
-`tui-utils` Claude Code plugin) automates the mechanical steps:
-
-1. On the feature branch, before opening the PR:
-   `$CLAUDE_PLUGIN_ROOT/skills/cutting-a-release/release.sh bump
-   <patch|minor|major>`. Reads the current version from `Cargo.toml`, applies
-   the bump, refreshes `Cargo.lock` (`cargo build --release`), and commits.
-   That commit rides in the PR as usual. Picking `patch` vs `minor` vs `major`
-   is the one call the script doesn't make for you -- same judgment as always
-   (a bug fix is patch, new user-facing behavior like `tp .` is minor).
-2. After the PR merges: `git checkout main && git pull`, then
-   `$CLAUDE_PLUGIN_ROOT/skills/cutting-a-release/release.sh cut`. It reads the version
-   already on `main` (no bump decision left -- that was step 1), tags and
-   pushes `vX.Y.Z`, waits for
-   `release.yml` (which builds and attaches a single asset named
-   **`tp-core-aarch64-apple-darwin`** to the GitHub Release), downloads and
-   hashes that asset, updates and validates `jeffdt/homebrew-tap`'s
-   `Formula/tp.rb`, pushes the tap, and runs `brew update && brew upgrade
-   jeffdt/tap/tp` locally, ending on a confirmed `tp-core --version`. It
-   refuses to run off `main`, with a dirty tree, or against a tag that
-   already exists, rather than guessing.
-
-The formula carries `depends_on arch: :arm64` and `depends_on :macos` and a
-top-level `url` (the version is scanned from the URL, e.g.
-`.../download/vX.Y.Z/tp-core-...`; there is no separate `version` line) so the
-tap's `brew test-bot` CI passes -- keep that shape by hand if editing the
-formula outside the script. `release.sh cut` only ever rewrites the `url` and
-`sha256` lines.
-
-Currently Apple Silicon only. Supporting Intel means adding
-`x86_64-apple-darwin` to the release matrix, an Intel branch in the formula,
-and updating `release.sh`'s asset handling.
+**Every push to `main` that changes shipped behavior must also cut a
+release** (Homebrew users never see `main`, only tagged releases). See the
+`cutting-a-release` skill for the full bump/tag/tap workflow; set
+`TP_TAP_DIR` if the tap isn't at `~/code/homebrew-tap`.
 
 ## Regenerating the README demo GIFs
 
@@ -140,4 +101,4 @@ Preview.app shows only a static first frame and is not a substitute.
 
 See the `vhs-recording` skill for the general recording workflow. It comes
 from the `tui-utils` plugin (see the top of this file) and is shared with
-rolomux, boomerang, and backlog: fix it there, never here.
+rolomux, boomerang, and bouncer: fix it there, never here.

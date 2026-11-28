@@ -40,3 +40,4 @@ jobs:
         uses: softprops/action-gh-release@v3
         with:
           files: tp-core-${{ matrix.target }}
+          generate_release_notes: true
