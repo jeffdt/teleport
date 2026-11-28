@@ -9,6 +9,9 @@ authors = ["Jeff DiTeodoro"]
 
 [package.metadata.tui-utils]
 formula_name = "tp"
+config_isolation = "home"
+preview_setup = "export HOME={scratch} PATH={preview_dir}/target/release:$PATH; eval \"$(tp-core --init zsh)\""
+preview_cmd = "tp"
 
 [dependencies]
 clap = { version = "4", features = ["derive"] }
